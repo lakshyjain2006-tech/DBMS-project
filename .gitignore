@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.mysql-test/
+.npm-cache/
+.playwright/
+server/uploads/
+test-results/
+playwright-report/
+runtime-logs/
