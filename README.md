@@ -1,57 +1,91 @@
 # Connectly
 
-Connectly is a private address book backed by MySQL. It includes contact and category management, birthday reminders, favourites, analytics, activity history, image uploads and transactional CSV tools.
+Connectly is a personal contact manager and DBMS project built on MySQL. Organize contacts, find people by name or first letter, and explore live reports backed by SQL views, stored procedures, and triggers.
 
-## Run locally
+[Quick start](#quick-start) · [Demo](#demo) · [Database design](#database-design) · [Testing](#testing)
 
-Required software is Node.js 22.12+ with npm and MySQL 8.0.16+. MySQL Workbench is optional. This project was exercised with MySQL 8.0.46.
+![Connectly dashboard showing contact totals, upcoming birthdays, and category distribution](docs/screenshots/dashboard.png)
 
-1. In MySQL Workbench, connect with an administrator account and run [database/schema.sql](database/schema.sql) against a fresh instance or a fresh `connectly` schema. This script creates the four tables, view, procedure and triggers. Its DDL is intended for first-time setup.
-2. Run [database/app-user.sql](database/app-user.sql) in the same administrator session. MySQL returns a generated database password. Use it only for the application's `DB_PASSWORD`. On MySQL 8.0.16 or 8.0.17, create the same account with a password through Workbench, then run the GRANT statements. [MySQL random password support](https://dev.mysql.com/doc/refman/8.0/en/password-management.html)
-3. Install dependencies and create your local configuration.
+[Contact directory](docs/screenshots/contacts.png) · [Favourites](docs/screenshots/favourites.png) · [Reports](docs/screenshots/reports.png) · [Mobile dashboard](docs/screenshots/mobile-dashboard.png)
+
+## Features
+
+- **Contact directory** with table and grid views, search, A–Z filtering, categories, favourites, and profile photos.
+- **Birthday reminders and activity history** with a seven-day birthday view and an audit log recorded by MySQL triggers.
+- **Reports and analytics** with category counts, contact growth, and data-quality checks. **Live SQL Query** shows the statements and results for read-only report presets.
+- **CSV import and export** with transactional imports and bulk deletion.
+- **Private accounts** with bcrypt password hashing, JWT sessions, and account-scoped data. The one-click demo opens a separate workspace.
+
+| Layer | Stack |
+| --- | --- |
+| Frontend | React, Vite, Tailwind CSS, Recharts |
+| API | Node.js, Express, mysql2 |
+| Database | MySQL |
+| Tests | Node.js test runner, Playwright |
+
+## Quick start
+
+Use Node.js 22.12+ with npm, plus a running MySQL 8.0.16+ instance. MySQL Workbench is optional. The commands below use Windows PowerShell. On macOS or Linux, use `npm` and `npx` in place of their `.cmd` versions, and `cp` in place of `Copy-Item`.
+
+1. **Clone and install.**
 
    ```powershell
+   git clone https://github.com/lakshyjain2006-tech/DBMS-project.git
+   cd DBMS-project
    npm.cmd ci
+   ```
+
+2. **Set up MySQL.** Connect as a MySQL administrator in Workbench or the MySQL CLI. For a new Connectly database, run [`database/schema.sql`](database/schema.sql), then [`database/app-user.sql`](database/app-user.sql). Save the generated password for `connectly_app`. On MySQL 8.0.16 or 8.0.17, create that account with a password first, then run the `GRANT` statements from `app-user.sql`. [MySQL random password support](https://dev.mysql.com/doc/refman/8.0/en/password-management.html)
+
+3. **Configure the app.**
+
+   ```powershell
    Copy-Item .env.example .env
    node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
    ```
 
-   Put the generated JWT secret and MySQL application password into `.env`. Quote environment values containing spaces or `#`. Configure `APP_ORIGIN` as a comma-separated list of frontend origins. A loopback origin also allows `localhost`, `127.0.0.1`, and `[::1]` on the same protocol and port.
-4. Start Express and Vite.
+   Set `DB_PASSWORD` to the application account password and `JWT_SECRET` to the generated value. Quote the password if it contains spaces or `#`. The defaults use `connectly_app` and the `connectly` database at `127.0.0.1:3306`. Adjust `DB_HOST` or `DB_PORT` if your MySQL instance uses a different address.
+
+4. **Start Connectly.**
 
    ```powershell
    npm.cmd run dev
    ```
 
-   Open [http://localhost:5173](http://localhost:5173) and register. MySQL creates the five default categories.
+   Open [http://localhost:5173](http://localhost:5173). Express runs on port 4000.
 
-To serve the production build from Express, run `npm.cmd run build` then `npm.cmd start`. For the default single-port deployment, set `APP_ORIGIN=http://127.0.0.1:4000` and open that origin. Behind HTTPS, set `COOKIE_SECURE=true`, set `APP_ORIGIN` to the public HTTPS origin, and configure `TRUST_PROXY_HOPS` according to the actual proxy topology. For a remote database, set `DB_SSL_CA` to its trusted CA certificate file and connect using the hostname on its certificate. On loopback, `DB_SERVER_PUBLIC_KEY` can pin the server's authentication key. Persist MySQL and the upload directory together.
+### Run the production build locally
 
-## Demo data
-
-Choose **Try demo account** on the sign-in page to open a fresh workspace with 100 editable synthetic Indian contacts. Each demo gets its own session and data. Starting another demo creates a fresh workspace.
-
-For a reusable local demo login, set `DEMO_PASSWORD` to a password with at least eight characters, a letter and a number. Optionally set `DEMO_EMAIL` to override `demo@example.test`. Run `npm.cmd run seed` once, then sign in with that account. It adds 50 contacts. Choose a distinct demo email for another run. For a Workbench-only seed, register a fresh account, set `@demo_owner` to its `user_id`, set `@demo_limit` to 50 or 100, and run [database/seed-contacts.sql](database/seed-contacts.sql).
-
-## Windows workspace preview
-
-When this workspace includes `.mysql-test/instance` and `.env`, its preview uses a separate MySQL instance on loopback port 33306. Open [http://127.0.0.1:4000](http://127.0.0.1:4000) and register or sign in with the seed account listed in `runtime-logs/demo-login.txt`. If the preview is already running, open the URL directly.
-
-After restarting Windows, run these commands from this folder to start the preview:
+Stop the development server first so Express can use port 4000.
 
 ```powershell
-$mysqlData = (Resolve-Path '.mysql-test\instance').Path
-$mysqlLog = Join-Path (Get-Location) 'runtime-logs\mysql-preview.log'
-$mysqlArgs = @('--no-defaults', ('"--datadir=' + $mysqlData + '"'), '--port=33306',
-  '--bind-address=127.0.0.1', '--mysqlx=0', ('"--log-error=' + $mysqlLog + '"'))
-Start-Process -FilePath (Get-Command mysqld).Source -ArgumentList $mysqlArgs -WindowStyle Hidden
+npm.cmd run build
+npm.cmd start
 ```
 
-When the latest startup entry in `runtime-logs/mysql-preview.log` shows that MySQL is ready for connections, run `npm.cmd start`.
+Open [http://127.0.0.1:4000](http://127.0.0.1:4000). For an HTTPS deployment, set `APP_ORIGIN` to the public origin and `COOKIE_SECURE=true`. If Express runs behind a reverse proxy, set `TRUST_PROXY_HOPS` to the actual hop count. The [environment template](.env.example) lists the settings for MySQL TLS and a pinned server key.
 
-## Verification
+## Demo
 
-Use an isolated MySQL instance and a test account with delete access on `User` so the test runs can clean up their synthetic accounts. Set `DB_HOST`, `DB_PORT`, `DB_USER` and `DB_PASSWORD` for that instance.
+On the sign-in page, choose **Try demo account** to explore 100 editable synthetic Indian contacts. Each demo gets its own workspace. To start with an empty address book, create an account. MySQL adds five default categories.
+
+For a reusable demo login, set `DEMO_PASSWORD` to a password of at least eight characters with a letter and a number, then run `npm.cmd run seed`. The script creates `demo@example.test` with 50 sample contacts. Set `DEMO_EMAIL` to choose a different address.
+
+## Database design
+
+The schema has four tables. `User` owns categories, contacts, and log entries. Each `Contact` belongs to a `Category`, and a composite foreign key keeps the contact and category under the same account. Triggers populate default categories, maintain contact timestamps, and record changes in `Activity_Log`.
+
+| SQL object | Purpose |
+| --- | --- |
+| `vw_contact_summary` | Joins contacts with their categories |
+| `contact_count_by_category` | Returns contact counts by category for an account |
+| `Activity_Log` triggers | Record contact creation, updates, and deletes |
+
+See the [project report and ER diagram](docs/project-report.md), [SQL report examples](database/reports.sql), and [index comparison](database/explain.sql).
+
+## Testing
+
+Point `.env` or the environment variables at an isolated MySQL test instance with the schema installed. The test account needs permission to delete test users so the suites can clean up.
 
 ```powershell
 npm.cmd test
@@ -60,11 +94,9 @@ npx.cmd playwright install chromium
 npm.cmd run test:browser
 ```
 
-Set `BROWSER_CHANNEL=chrome` to use an installed Chrome. Set `CONNECTLY_SCREENSHOTS=docs/screenshots` to capture the browser test screenshots.
+Set `BROWSER_CHANNEL=chrome` to use an installed Chrome instead of downloading Playwright Chromium. See the [test results and screenshots](docs/verification.md).
 
-## Project materials
+## Project documentation
 
-- [Project report and ER diagram](docs/project-report.md)
 - [REST API and CSV format](docs/api.md)
-- [Viva and five-minute demo](docs/viva.md)
-- [Test results and screenshots](docs/verification.md)
+- [Viva questions and five-minute demonstration](docs/viva.md)
