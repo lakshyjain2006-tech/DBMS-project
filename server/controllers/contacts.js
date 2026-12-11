@@ -3,7 +3,7 @@ import { parse } from 'csv-parse/sync';
 import { query, transaction } from '../config/db.js';
 import { HttpError, id, page, pageSize } from '../utils/http.js';
 import { contactFields, find, flag, insert, values } from '../services/contact-data.js';
-import { discardPhoto, photoPath, savePhoto } from '../services/photos.js';
+import { discardPhoto, photoUrl, readPhoto, savePhoto } from '../services/photos.js';
 
 const sorts = {
   name: 'name ASC, contact_id ASC',
@@ -124,11 +124,11 @@ export async function bulkRemove(req, res) {
 }
 export async function sendPhoto(req, res) {
   const filename = req.params.name;
-  const path = photoPath(filename);
-  const [row] = path ? await query('SELECT contact_id FROM Contact WHERE user_id = ? AND photo_url = ? LIMIT 1', [req.user.user_id, '/api/contacts/photos/' + filename]) : [];
+  const url = photoUrl(filename);
+  const [row] = url ? await query('SELECT contact_id FROM Contact WHERE user_id = ? AND photo_url = ? LIMIT 1', [req.user.user_id, url]) : [];
   if (!row) throw new HttpError(404, 'Photo not found.');
   res.set('Cache-Control', 'private, no-store');
-  res.sendFile(path);
+  res.type('webp').send(await readPhoto(filename));
 }
 
 const headers = ['name', 'phone', 'email', 'address', 'category', 'birthday', 'is_favourite'];

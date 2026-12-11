@@ -2,7 +2,7 @@
 
 Connectly is a personal contact manager and DBMS project built on MySQL. Organize contacts, find people by name or first letter, and explore live reports backed by SQL views, stored procedures, and triggers.
 
-[Quick start](#quick-start) · [Demo](#demo) · [Database design](#database-design) · [Testing](#testing)
+[Quick start](#quick-start) · [Demo](#demo) · [Deployment](#deployment) · [Database design](#database-design) · [Testing](#testing)
 
 ![Connectly dashboard showing contact totals, upcoming birthdays, and category distribution](docs/screenshots/dashboard.png)
 
@@ -70,6 +70,10 @@ Open [http://127.0.0.1:4000](http://127.0.0.1:4000). For an HTTPS deployment, se
 On the sign-in page, choose **Try demo account** to explore 100 editable synthetic Indian contacts. Each demo gets its own workspace. To start with an empty address book, create an account. MySQL adds five default categories.
 
 For a reusable demo login, set `DEMO_PASSWORD` to a password of at least eight characters with a letter and a number, then run `npm.cmd run seed`. The script creates `demo@example.test` with 50 sample contacts. Set `DEMO_EMAIL` to choose a different address.
+
+## Deployment
+
+The [Dockerfile](Dockerfile) builds the React frontend and serves it alongside the API on one origin. The [Railway deployment guide](docs/deployment.md) covers private MySQL, persistent photo storage, and HTTPS settings.
 
 ## Database design
 
